@@ -11,8 +11,8 @@
   'use strict';
   // Clave pública ECDSA P-256 de DARTAN (JWK). La privada solo está en el PC de DARTAN.
   var PUBLIC_KEY_JWK = {"kty":"EC","crv":"P-256","x":"KB2VCa1KJsQitIUxDzQtf9JCNJcSfXhnpM8WKBb7u9M","y":"ZVGnt2FNcPAsWpnhFToYc0iPk4yJt0Pm4XMNtg5zczI"};
-  var CALLBACK_PATH = '/api/oauth/instagram/callback';
-  var ALLOWED = ['code', 'state', 'error', 'error_reason', 'error_description', 'error_code', 'error_message'];
+  var CALLBACK_PATHS = ['/api/oauth/instagram/callback', '/api/oauth/youtube/callback', '/api/oauth/tiktok/callback'];
+  var ALLOWED = ['code', 'state', 'scope', 'error', 'error_reason', 'error_description', 'error_code', 'error_message'];
 
   var msg = document.getElementById('msg');
   var manual = document.getElementById('manual');
@@ -36,13 +36,13 @@
   try { window.history.replaceState(null, '', window.location.pathname); } catch (e) {}
 
   if (!out.has('code') && !out.has('error')) {
-    return fail('Esta página solo se usa para volver a DARTAN después de conectar Instagram. Vuelve a DARTAN y pulsa «Conectar Instagram».');
+    return fail('Esta página solo se usa para volver a DARTAN después de conectar una cuenta. Vuelve a DARTAN para conectarla.');
   }
   if (!PUBLIC_KEY_JWK) return fail('La página puente todavía no está activada. Vuelve a DARTAN e inténtalo más tarde.');
   var state = out.get('state') || '';
   var parts = state.split('.');
   if (parts.length !== 2 || !window.crypto || !crypto.subtle) {
-    return fail('No se ha podido comprobar el origen de esta conexión. Vuelve a DARTAN y pulsa «Conectar Instagram» otra vez.');
+    return fail('No se ha podido comprobar el origen de esta conexión. Vuelve a DARTAN y vuelve a conectar la cuenta.');
   }
 
   var payload, sig;
@@ -50,7 +50,7 @@
     sig = b64urlToBytes(parts[1]);
     payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[0])));
   } catch (e) {
-    return fail('La conexión no es válida. Vuelve a DARTAN y pulsa «Conectar Instagram» otra vez.');
+    return fail('La conexión no es válida. Vuelve a DARTAN y vuelve a conectar la cuenta.');
   }
 
   crypto.subtle.importKey('jwk', PUBLIC_KEY_JWK, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
@@ -58,17 +58,17 @@
       return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, new TextEncoder().encode(parts[0]));
     })
     .then(function (ok) {
-      if (!ok) return fail('La firma de la conexión no es válida. Vuelve a DARTAN y pulsa «Conectar Instagram» otra vez.');
+      if (!ok) return fail('La firma de la conexión no es válida. Vuelve a DARTAN y vuelve a conectar la cuenta.');
       if (typeof payload.e !== 'number' || payload.e * 1000 < Date.now()) {
-        return fail('La conexión ha caducado. Vuelve a DARTAN y pulsa «Conectar Instagram» otra vez.');
+        return fail('La conexión ha caducado. Vuelve a DARTAN y vuelve a conectar la cuenta.');
       }
       var target;
       try { target = new URL(payload.r); } catch (e) { target = null; }
       if (!target || target.protocol !== 'https:' || target.username || target.password ||
-          target.pathname !== CALLBACK_PATH || target.search || target.hash) {
+          CALLBACK_PATHS.indexOf(target.pathname) === -1 || target.search || target.hash) {
         return fail('La dirección de retorno no es válida.');
       }
-      var dest = target.origin + CALLBACK_PATH + '?' + out.toString();
+      var dest = target.origin + target.pathname + '?' + out.toString();
       manual.href = dest;
       manual.hidden = false;
       window.location.replace(dest);
