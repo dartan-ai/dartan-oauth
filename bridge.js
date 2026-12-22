@@ -9,8 +9,8 @@
 // Firma: ECDSA P-256 + SHA-256, formato IEEE P1363 (r||s, 64 bytes), sobre el texto base64url del payload.
 (function () {
   'use strict';
-  // Clave pública ECDSA P-256 de DARTAN (JWK). null = página desactivada.
-  var PUBLIC_KEY_JWK = null;
+  // Clave pública ECDSA P-256 de DARTAN (JWK). La privada solo está en el PC de DARTAN.
+  var PUBLIC_KEY_JWK = {"kty":"EC","crv":"P-256","x":"KB2VCa1KJsQitIUxDzQtf9JCNJcSfXhnpM8WKBb7u9M","y":"ZVGnt2FNcPAsWpnhFToYc0iPk4yJt0Pm4XMNtg5zczI"};
   var CALLBACK_PATH = '/api/oauth/instagram/callback';
   var ALLOWED = ['code', 'state', 'error', 'error_reason', 'error_description', 'error_code', 'error_message'];
 
